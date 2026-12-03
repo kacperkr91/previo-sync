@@ -2,8 +2,7 @@ name: Sync Previo to Google Sheets
 
 on:
   schedule:
-    - cron: '0 * * * *'
-    - cron: '0 6 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 jobs:
