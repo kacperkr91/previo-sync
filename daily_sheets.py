@@ -31,6 +31,9 @@ TAB_NAME      = TODAY.strftime("%d.%m")   # e.g. "01.04" with leading zero
 PREV_TAB_NAME = (TODAY - timedelta(days=1)).strftime("%d.%m")  # e.g. "31.03"
 
 AIRBNB_COMMISSION = 0.155  # 15.5%
+# From this reservation creation date the Previo channel manager already delivers
+# the guest-paid Airbnb price, so the commission must NOT be added anymore.
+AIRBNB_GROSS_PRICE_FROM = "2026-12-03"
 DEBUG_TARGET_RESERVATION = os.environ.get("DEBUG_TARGET_RESERVATION", "HM5XP4K488").strip()
 
 
@@ -49,10 +52,12 @@ def map_partner(raw):
     if "expedia" in r:  return "Expedia"
     return raw
 
-def calc_price(raw_price, partner_raw):
-    """For Airbnb, gross up from net price"""
+def calc_price(raw_price, partner_raw, created=""):
+    """For Airbnb reservations created before AIRBNB_GROSS_PRICE_FROM, gross up from net price"""
     price = float(raw_price or 0)
-    if "airbnb" in partner_raw.lower():
+    created = str(created or "")[:10]
+    already_gross = bool(created) and created >= AIRBNB_GROSS_PRICE_FROM
+    if "airbnb" in partner_raw.lower() and not already_gross:
         price = round(price / (1 - AIRBNB_COMMISSION), 2)
     return price
 
@@ -145,7 +150,7 @@ def parse_reservations(xml_bytes):
 
         # Price
         raw_price = t("price")
-        price = calc_price(raw_price, partner_raw)
+        price = calc_price(raw_price, partner_raw, created)
         price_fmt = f"{price:.2f} zł".replace(".", ",")
 
         market_codes = extract_market_codes(res)
